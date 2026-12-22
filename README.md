@@ -1,6 +1,6 @@
 # FedReSP
 
-[中文说明](README.zh-CN.md) · [Source provenance](THIRD_PARTY.md) · [Reproduction notes](docs/protocol.md)
+[Source provenance](THIRD_PARTY.md) · [Reproduction notes](docs/protocol.md)
 
 FedReSP studies a trade-off in federated long-tailed classification. When a sample receives a new label for representation learning, should its client classifier also learn the new label? This repository separates these decisions and provides a matched control and a distillation ablation on CIFAR-10-LT and CIFAR-100-LT.
 
