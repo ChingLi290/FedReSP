@@ -1,0 +1,377 @@
+{
+  "util/FedReLa.py": [
+    {
+      "start": 8,
+      "delete": 0,
+      "insert": [
+        "import json"
+      ]
+    },
+    {
+      "start": 11,
+      "delete": 0,
+      "insert": [
+        "from head_kd import build_hard_targets, expected_refresh_round, validate_hard_cache"
+      ]
+    },
+    {
+      "start": 268,
+      "delete": 1,
+      "insert": [
+        "def relabel_local_data(g_head, net, net_id, args, relabel_thre, train_dataloader, class_num=100, read=False, store=False, method='loge', round_idx=None):"
+      ]
+    },
+    {
+      "start": 288,
+      "delete": 0,
+      "insert": [
+        "    hard_enabled = bool(getattr(args, 'hard_relabel_enabled', False))",
+        "    if hard_enabled and round_idx is None:",
+        "        raise ValueError('Audited hard relabeling requires an explicit communication round')"
+      ]
+    },
+    {
+      "start": 299,
+      "delete": 0,
+      "insert": [
+        "            if hard_enabled:",
+        "                validate_hard_cache(",
+        "                    relabel_info, client_id=net_id,",
+        "                    refresh_round=expected_refresh_round(",
+        "                        round_idx, args.relabel_start, int(getattr(args, 'hard_refresh_rounds', 5))),",
+        "                    class_num=class_num,",
+        "                )"
+      ]
+    },
+    {
+      "start": 301,
+      "delete": 0,
+      "insert": [
+        "            if hard_enabled:",
+        "                raise FileNotFoundError('Required hard-label cache is missing: ' + relabel_file)"
+      ]
+    },
+    {
+      "start": 332,
+      "delete": 0,
+      "insert": [
+        "    if hard_enabled:",
+        "        relabel_info.update(build_hard_targets(",
+        "            pred_dict, relabel_flag, client_id=net_id, refresh_round=round_idx,",
+        "        ))",
+        "        validate_hard_cache(relabel_info, client_id=net_id, refresh_round=round_idx,",
+        "                            class_num=class_num)"
+      ]
+    },
+    {
+      "start": 336,
+      "delete": 2,
+      "insert": [
+        "        if hard_enabled:",
+        "            # The active cache changes on refresh; each refresh audit is immutable.",
+        "            audit_file = './output/relabels/'+args.id+'_net_'+str(net_id)+'_round%03d_hard.json' % round_idx",
+        "            if os.path.exists(audit_file):",
+        "                raise FileExistsError('Refusing to overwrite a hard-refresh audit: ' + audit_file)",
+        "            audit = {key: relabel_info[key] for key in (",
+        "                'schema', 'client_id', 'refresh_round',",
+        "                'hard_targets', 'source_class_histogram', 'effective_class_counts', 'hard_stats',",
+        "                'relabelcnt', 'total_samples', 'relabel_ratio',",
+        "            )}",
+        "            audit['relabel_flag'] = {str(key): int(value) for key, value in relabel_flag.items()}",
+        "            encoded = json.dumps(audit, ensure_ascii=False, indent=2, allow_nan=False)",
+        "            with open(audit_file + '.tmp', 'x', encoding='utf8') as file:",
+        "                file.write(encoded)",
+        "                file.flush()",
+        "                os.fsync(file.fileno())",
+        "            os.replace(audit_file + '.tmp', audit_file)",
+        "            with open(relabel_file + '.tmp', 'wb') as file:",
+        "                pickle.dump(relabel_info, file)",
+        "                file.flush()",
+        "                os.fsync(file.fileno())",
+        "            os.replace(relabel_file + '.tmp', relabel_file)",
+        "        else:",
+        "            with open(relabel_file, 'wb') as file:",
+        "                pickle.dump(relabel_info, file)"
+      ]
+    }
+  ],
+  "util/update_baseline.py": [
+    {
+      "start": 18,
+      "delete": 0,
+      "insert": [
+        "import json"
+      ]
+    },
+    {
+      "start": 19,
+      "delete": 0,
+      "insert": [
+        "from head_kd import (relabel_action, batch_hard_targets, compute_head_kd,",
+        "                     snapshot_teacher_state, assert_teacher_unchanged,",
+        "                     compute_client_kd, snapshot_client_teacher_state,",
+        "                     assert_client_teacher_unchanged)"
+      ]
+    },
+    {
+      "start": 57,
+      "delete": 1,
+      "insert": [
+        "    def relabel_local_data(self, g_head, net, net_id, args, relabel_thre, class_num=100, read=False, store=False, method='loge', round_idx=None):"
+      ]
+    },
+    {
+      "start": 79,
+      "delete": 1,
+      "insert": [
+        "            self.ldr_train, class_num, read, store, method, round_idx=round_idx"
+      ]
+    },
+    {
+      "start": 368,
+      "delete": 1,
+      "insert": [
+        "        if getattr(g_head, 'is_rbl_head', False):",
+        "            from rbl import backbone_rotation_param_groups",
+        "            optimizer_g_backbone = torch.optim.SGD(backbone_rotation_param_groups(net, g_head, cur_lr,",
+        "                rotation_lr_scale=args.rotation_lr_scale), lr=cur_lr, momentum=self.args.momentum)",
+        "        else:",
+        "            optimizer_g_backbone = torch.optim.SGD(list(net.parameters()), lr=cur_lr, momentum=self.args.momentum)"
+      ]
+    },
+    {
+      "start": 443,
+      "delete": 0,
+      "insert": [
+        "        hard_enabled = bool(getattr(args, 'hard_relabel_enabled', False))",
+        "        hard_action = relabel_action(rnd, args.relabel_start, int(getattr(args, 'hard_refresh_rounds', 5))) if hard_enabled else None",
+        "        self.hard_label_stats = None"
+      ]
+    },
+    {
+      "start": 444,
+      "delete": 1,
+      "insert": [
+        "            is_store_round = (hard_action == 'refresh') if hard_enabled else ((rnd == args.relabel_start) or (getattr(args, \"relabel_period\", 0) and ((rnd - args.relabel_start) % args.relabel_period == 0)))"
+      ]
+    },
+    {
+      "start": 457,
+      "delete": 0,
+      "insert": [
+        "                round_idx=rnd,"
+      ]
+    },
+    {
+      "start": 458,
+      "delete": 0,
+      "insert": [
+        "            if hard_enabled:",
+        "                self.hard_label_stats = dict(relabel_info['hard_stats'], client_id=int(net_id),",
+        "                    round=int(rnd), refresh_round=int(relabel_info['refresh_round']),",
+        "                    action=hard_action, local_epochs=int(epoch), schema=relabel_info['schema'])",
+        "        teacher_model = getattr(self, 'teacher_model', None)",
+        "        teacher_head = getattr(self, 'teacher_head', None)",
+        "        head_class_ids = getattr(self, 'head_class_ids', ())",
+        "        kd_temperature = float(getattr(self, 'kd_temperature', 2.0))",
+        "        configured_kd_weight = float(getattr(self, 'kd_weight', 0.0))",
+        "        kd_weight = configured_kd_weight if rnd >= args.relabel_start else 0.0",
+        "        teacher_snapshot = snapshot_teacher_state(teacher_model, teacher_head) if kd_weight > 0 else None",
+        "        self.head_kd_stats = {",
+        "            'client_id': int(net_id), 'round': int(rnd), 'local_epochs': int(epoch),",
+        "            'head_class_ids': [int(value) for value in head_class_ids],",
+        "            'temperature': kd_temperature, 'weight': kd_weight,",
+        "            'configured_weight': configured_kd_weight, 'batches': 0,",
+        "            'sample_count': 0, 'head_sample_count': 0, 'teacher_forward_batches': 0,",
+        "            'ce_backbone_sum': 0.0, 'kd_raw_sum': 0.0,",
+        "            'kd_tscaled_sum': 0.0, 'kd_weighted_sum': 0.0,",
+        "            'backbone_objective_batch_sum': 0.0,",
+        "            'count_unit': 'training sample exposures, including repeated local epochs',",
+        "            'mean_definition': 'CE over sample exposures; KL over head sample exposures',",
+        "        }",
+        "        teacher_aux = getattr(self, 'teacher_aux', None)",
+        "        teacher_local = getattr(self, 'teacher_local', None)",
+        "        client_kd_temperature = float(getattr(self, 'client_kd_temperature', 2.0))",
+        "        configured_client_kd_weight = float(getattr(self, 'client_kd_weight', 0.0))",
+        "        client_kd_weight = configured_client_kd_weight if rnd >= args.relabel_start else 0.0",
+        "        client_teacher_snapshot = snapshot_client_teacher_state(teacher_model, teacher_aux, teacher_local) if client_kd_weight > 0 else None",
+        "        pm_original_labels = bool(getattr(args, 'pm_original_labels', False))",
+        "        self.client_kd_stats = {",
+        "            'client_id': int(net_id), 'round': int(rnd), 'local_epochs': int(epoch),",
+        "            'head_class_ids': [int(value) for value in head_class_ids],",
+        "            'temperature': client_kd_temperature, 'weight': client_kd_weight,",
+        "            'configured_weight': configured_client_kd_weight, 'batches': 0,",
+        "            'sample_count': 0, 'head_sample_count': 0, 'teacher_forward_batches': 0,",
+        "            'ce_auxiliary_sum': 0.0, 'ce_private_sum': 0.0, 'ce_heads_sum': 0.0,",
+        "            'kd_raw_sum': 0.0, 'kd_tscaled_sum': 0.0, 'kd_weighted_sum': 0.0,",
+        "            'heads_objective_batch_sum': 0.0,",
+        "            'count_unit': 'training sample exposures, including repeated local epochs',",
+        "            'mean_definition': 'head CEs over sample exposures; joint KL over protected sample exposures',",
+        "            'pm_original_labels': pm_original_labels,",
+        "            'pm_label_policy': 'original_labels' if pm_original_labels else 'hard_labels',",
+        "            'original_vs_hard_sample_count': 0, 'pm_vs_original_sample_count': 0,",
+        "            'pm_vs_hard_sample_count': 0,",
+        "            'student_readout': 'global auxiliary logits plus this client private logits, all classes',",
+        "            'feature_gradient_path': 'detached; client KD updates the two heads only',",
+        "        }"
+      ]
+    },
+    {
+      "start": 467,
+      "delete": 1,
+      "insert": [
+        "                # Head protection uses the original truth even if this sample is",
+        "                # subsequently hard relabeled.  Never mutate the dataset labels.",
+        "                original_labels = labels.long().clone()",
+        "                labels = original_labels.clone()",
+        "                if hard_enabled and rnd >= args.relabel_start:",
+        "                    labels, selected_count = batch_hard_targets(original_labels, index, relabel_info)",
+        "                    fflag += selected_count",
+        "                elif rnd >= args.relabel_start:"
+      ]
+    },
+    {
+      "start": 474,
+      "delete": 0,
+      "insert": [
+        "                # The backbone keeps hard targets; PM heads may retain original supervision.",
+        "                pm_labels = original_labels if pm_original_labels else labels"
+      ]
+    },
+    {
+      "start": 481,
+      "delete": 1,
+      "insert": [
+        "                loss_ce_backbone = criterion_g(output_g_backbone, labels)",
+        "                loss_kd, kd_batch = compute_head_kd(",
+        "                    output_g_backbone, images, original_labels,",
+        "                    teacher_model=teacher_model, teacher_head=teacher_head,",
+        "                    head_class_ids=head_class_ids, temperature=kd_temperature, weight=kd_weight)",
+        "                # Lambda zero follows the original CE graph, without a teacher",
+        "                # forward or a redundant zero-gradient branch.",
+        "                loss_g_backbone = loss_ce_backbone + loss_kd if kd_batch['teacher_forward'] else loss_ce_backbone"
+      ]
+    },
+    {
+      "start": 485,
+      "delete": 11,
+      "insert": [
+        "                if client_kd_weight == 0:",
+        "                    # Exact previous HeadKD control path: complete the auxiliary",
+        "                    # update before constructing/updating the private-head graph.",
+        "                    output_g_aux = g_aux(features.detach())",
+        "                    loss_g_aux = criterion_l(output_g_aux, pm_labels)",
+        "                    loss_g_aux.backward()",
+        "                    optimizer_g_aux.step()",
+        "                    output_l_head = l_head(features.detach())",
+        "                    loss_l_head = criterion_l(output_l_head, pm_labels)",
+        "                    loss_l_head.backward()",
+        "                    optimizer_l_head.step()",
+        "                    loss_client_kd, client_kd_batch = compute_client_kd(",
+        "                        output_g_aux, output_l_head, images, original_labels,",
+        "                        head_class_ids=head_class_ids,",
+        "                        temperature=client_kd_temperature, weight=0.0)",
+        "                    loss_heads = loss_g_aux + loss_l_head",
+        "                else:",
+        "                    # Both heads share this detached feature tensor and receive",
+        "                    # one joint KD gradient; neither optimizer steps early.",
+        "                    head_features = features.detach()",
+        "                    output_g_aux = g_aux(head_features)",
+        "                    output_l_head = l_head(head_features)",
+        "                    loss_g_aux = criterion_l(output_g_aux, pm_labels)",
+        "                    loss_l_head = criterion_l(output_l_head, pm_labels)",
+        "                    loss_client_kd, client_kd_batch = compute_client_kd(",
+        "                        output_g_aux, output_l_head, images, original_labels,",
+        "                        teacher_model=teacher_model, teacher_aux=teacher_aux,",
+        "                        teacher_local=teacher_local, head_class_ids=head_class_ids,",
+        "                        temperature=client_kd_temperature, weight=client_kd_weight)",
+        "                    loss_heads = loss_g_aux + loss_l_head",
+        "                    if client_kd_batch['teacher_forward']:",
+        "                        loss_heads = loss_heads + loss_client_kd",
+        "                    loss_heads.backward()",
+        "                    optimizer_g_aux.step()",
+        "                    optimizer_l_head.step()"
+      ]
+    },
+    {
+      "start": 498,
+      "delete": 0,
+      "insert": [
+        "                if client_kd_batch['teacher_forward']:",
+        "                    loss = loss + loss_client_kd"
+      ]
+    },
+    {
+      "start": 499,
+      "delete": 0,
+      "insert": [
+        "                stats = self.head_kd_stats",
+        "                stats['batches'] += 1",
+        "                stats['sample_count'] += int(labels.numel())",
+        "                stats['head_sample_count'] += kd_batch['head_count']",
+        "                stats['teacher_forward_batches'] += int(kd_batch['teacher_forward'])",
+        "                stats['ce_backbone_sum'] += float(loss_ce_backbone.detach().item()) * int(labels.numel())",
+        "                for name in ('kd_raw', 'kd_tscaled', 'kd_weighted'):",
+        "                    stats[name + '_sum'] += kd_batch[name] * kd_batch['head_count']",
+        "                stats['backbone_objective_batch_sum'] += float(loss_g_backbone.detach().item())",
+        "                client_stats = self.client_kd_stats",
+        "                client_stats['batches'] += 1",
+        "                client_stats['sample_count'] += int(labels.numel())",
+        "                client_stats['original_vs_hard_sample_count'] += int((original_labels != labels).sum().item())",
+        "                client_stats['pm_vs_original_sample_count'] += int((pm_labels != original_labels).sum().item())",
+        "                client_stats['pm_vs_hard_sample_count'] += int((pm_labels != labels).sum().item())",
+        "                client_stats['head_sample_count'] += client_kd_batch['head_count']",
+        "                client_stats['teacher_forward_batches'] += int(client_kd_batch['teacher_forward'])",
+        "                client_stats['ce_auxiliary_sum'] += float(loss_g_aux.detach().item()) * int(labels.numel())",
+        "                client_stats['ce_private_sum'] += float(loss_l_head.detach().item()) * int(labels.numel())",
+        "                client_stats['ce_heads_sum'] += float((loss_g_aux + loss_l_head).detach().item()) * int(labels.numel())",
+        "                for name in ('kd_raw', 'kd_tscaled', 'kd_weighted'):",
+        "                    client_stats[name + '_sum'] += client_kd_batch[name] * client_kd_batch['head_count']",
+        "                client_stats['heads_objective_batch_sum'] += float(loss_heads.detach().item())"
+      ]
+    },
+    {
+      "start": 503,
+      "delete": 0,
+      "insert": [
+        "        stats = self.head_kd_stats",
+        "        stats['ce_backbone'] = stats['ce_backbone_sum'] / max(stats['sample_count'], 1)",
+        "        for name in ('kd_raw', 'kd_tscaled', 'kd_weighted'):",
+        "            stats[name] = stats[name + '_sum'] / max(stats['head_sample_count'], 1)",
+        "        stats['backbone_objective_batch_mean'] = stats['backbone_objective_batch_sum'] / max(stats['batches'], 1)",
+        "        if teacher_snapshot is not None:",
+        "            stats.update(assert_teacher_unchanged(teacher_model, teacher_head, teacher_snapshot))",
+        "        else:",
+        "            stats['teacher_check'] = 'not_used_weight_zero_or_prestart'",
+        "        os.makedirs('./output/relabels/', exist_ok=True)",
+        "        with open('./output/relabels/' + args.id + '_head_kd_usage.jsonl', 'a', encoding='utf8') as file:",
+        "            file.write(json.dumps(stats, sort_keys=True, allow_nan=False) + '\\n')",
+        "        client_stats = self.client_kd_stats",
+        "        for name in ('ce_auxiliary', 'ce_private', 'ce_heads'):",
+        "            client_stats[name] = client_stats[name + '_sum'] / max(client_stats['sample_count'], 1)",
+        "        for name in ('kd_raw', 'kd_tscaled', 'kd_weighted'):",
+        "            client_stats[name] = client_stats[name + '_sum'] / max(client_stats['head_sample_count'], 1)",
+        "        client_stats['heads_objective_batch_mean'] = client_stats['heads_objective_batch_sum'] / max(client_stats['batches'], 1)",
+        "        if client_teacher_snapshot is not None:",
+        "            client_stats.update(assert_client_teacher_unchanged(",
+        "                teacher_model, teacher_aux, teacher_local, client_teacher_snapshot))",
+        "        else:",
+        "            client_stats['teacher_check'] = 'not_used_weight_zero_or_prestart'",
+        "        with open('./output/relabels/' + args.id + '_client_kd_usage.jsonl', 'a', encoding='utf8') as file:",
+        "            file.write(json.dumps(client_stats, sort_keys=True, allow_nan=False) + '\\n')",
+        "        if self.hard_label_stats is not None:",
+        "            self.hard_label_stats['selected_samples_last_epoch'] = int(fflag)",
+        "            os.makedirs('./output/relabels/', exist_ok=True)",
+        "            with open('./output/relabels/' + args.id + '_hard_usage.jsonl', 'a', encoding='utf8') as file:",
+        "                file.write(json.dumps(self.hard_label_stats, sort_keys=True, allow_nan=False) + '\\n')"
+      ]
+    },
+    {
+      "start": 3339,
+      "delete": 0,
+      "insert": [
+        ""
+      ]
+    }
+  ]
+}

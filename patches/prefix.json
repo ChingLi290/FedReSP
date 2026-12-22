@@ -1,0 +1,16 @@
+{
+  "util/update_baseline.py": [
+    {
+      "start": 368,
+      "delete": 1,
+      "insert": [
+        "        if getattr(g_head, 'is_rbl_head', False):",
+        "            from rbl import backbone_rotation_param_groups",
+        "            optimizer_g_backbone = torch.optim.SGD(backbone_rotation_param_groups(net, g_head, cur_lr,",
+        "                rotation_lr_scale=args.rotation_lr_scale), lr=cur_lr, momentum=self.args.momentum)",
+        "        else:",
+        "            optimizer_g_backbone = torch.optim.SGD(list(net.parameters()), lr=cur_lr, momentum=self.args.momentum)"
+      ]
+    }
+  ]
+}
